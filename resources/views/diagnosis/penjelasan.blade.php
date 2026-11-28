@@ -9,6 +9,7 @@
         ? implode(', ', array_slice($awal, 0, -1)) . ' dan ' . end($awal)
         : $awal[0];
     $nTidak = $tidakCocok->count();
+    $k = $inferensi['kesimpulan'];
 @endphp
 
 @section('content')
@@ -60,18 +61,33 @@
             </div>
         @endforeach
 
-        {{-- 4. Kesimpulan --}}
+        {{-- 4. Resolusi konflik (hanya bila ada beberapa aturan terpicu ke gangguan berbeda) --}}
+        @if ($k['alasan'])
+            {!! $panah !!}
+            <div class="alur-kartu">
+                <span class="alur-ikon">
+                    <svg viewBox="0 0 64 64"><path d="M32 8v48M12 20h40M12 20l-6 20h24zM52 20l-6 20h24z" transform="translate(-6 0)"/></svg>
+                </span>
+                <p class="tebal">Resolusi konflik:</p>
+                <p class="biru-abu">{{ $k['jumlah_terpicu'] }} aturan terpicu, sistem memilih satu</p>
+                <p class="hijau">{{ $k['aturan']->kode }}</p>
+            </div>
+        @endif
+
+        {{-- 5. Kesimpulan (satu) --}}
         {!! $panah !!}
         <div class="alur-kartu">
             <span class="alur-ikon">
                 <svg viewBox="0 0 64 64" class="solid"><path d="M18 8h28v14c0 9-6 16-14 16s-14-7-14-16z"/><path d="M18 12H8c0 9 4 15 11 17M46 12h10c0 9-4 15-11 17" fill="none" stroke="currentColor" stroke-width="4"/><rect x="28" y="38" width="8" height="10"/><rect x="20" y="48" width="24" height="8" rx="2"/><path d="M32 15l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z" fill="#fff"/></svg>
             </span>
             <p>Kesimpulan:</p>
-            @foreach ($inferensi['hasil'] as $kode => $h)
-                <p class="hijau">{{ $kode }} {{ $h['gangguan']->nama }}</p>
-            @endforeach
+            <p class="hijau">{{ $k['gangguan']->kode }} {{ $k['gangguan']->nama }}</p>
         </div>
     </div>
+
+    @if ($k['alasan'])
+        <p class="catatan-konflik">{{ $k['alasan'] }}</p>
+    @endif
 
     {{-- Ringkasan aturan yang terpicu --}}
     @foreach ($inferensi['terpicu'] as $t)

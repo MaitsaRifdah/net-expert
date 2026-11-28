@@ -10,7 +10,7 @@ class Gejala extends Model
 {
     protected $table = 'gejala';
 
-    protected $fillable = ['kode', 'nama', 'kategori_id'];
+    protected $fillable = ['kode', 'nama', 'kategori_id', 'kata_kunci'];
 
     public function kategori(): BelongsTo
     {

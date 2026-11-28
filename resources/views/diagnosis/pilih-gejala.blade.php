@@ -6,6 +6,8 @@
 <div class="halaman">
     @include('diagnosis._stepper', ['step' => 1])
 
+    @include('diagnosis._cerita')
+
     <form id="form-diagnosis" method="POST" action="{{ route('diagnosis.proses') }}">
         @csrf
         <div class="layout">
@@ -21,8 +23,8 @@
                     </div>
                 </div>
 
-                @if ($errors->any())
-                    <div class="alert">{{ $errors->first() }}</div>
+                @if ($errors->has('gejala'))
+                    <div class="alert">{{ $errors->first('gejala') }}</div>
                 @endif
 
                 @foreach ([1 => $bagian1, 2 => $bagian2] as $no => $daftar)

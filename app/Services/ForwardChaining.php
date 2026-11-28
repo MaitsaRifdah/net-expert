@@ -4,17 +4,12 @@ namespace App\Services;
 
 use App\Models\Aturan;
 
-/**
- * Mesin inferensi forward chaining (sesuai proposal, Subbab 3.3).
- *
- * 1. Gejala yang dipilih pengguna menjadi fakta di memori kerja.
- * 2. Setiap aturan diperiksa mulai dari R1: jika SEMUA gejala syarat (IF)
- *    ada di memori kerja, aturan dipicu dan gangguan (THEN) menjadi kesimpulan.
- * 3. Kesimpulan ditambahkan ke memori kerja, proses diulang sampai tidak ada
- *    aturan baru yang dapat dipicu.
- */
 class ForwardChaining
 {
+    /**
+     * Mesin inferensi forward chaining.
+     * Siklus: (1) cocokkan aturan dengan memori kerja -> (2) resolusi konflik -> (3) satu kesimpulan akhir.
+     */
     public function infer(array $kodeGejala): array
     {
         $awal = array_values(array_unique($kodeGejala));
@@ -55,12 +50,39 @@ class ForwardChaining
             }
         } while ($adaBaru);
 
-        // Kelompokkan per gangguan (satu gangguan bisa dipicu beberapa aturan).
-        $hasil = [];
-        foreach ($terpicu as $kodeAturan => $t) {
-            $g = $t['aturan']->gangguan;
-            $hasil[$g->kode]['gangguan'] = $g;
-            $hasil[$g->kode]['aturan'][] = $kodeAturan;
+        // ---------- RESOLUSI KONFLIK: pilih SATU kesimpulan akhir ----------
+        // 1) Specificity : aturan dengan syarat paling banyak menang.
+        // 2) Prioritas   : angka prioritas gangguan lebih kecil menang (penyebab paling mendasar dulu).
+        // 3) Urutan kode : aturan yang lebih awal menang.
+        $urut = collect($terpicu)->values()->sort(fn ($a, $b) =>
+            count($b['syarat']) <=> count($a['syarat'])
+            ?: $a['aturan']->gangguan->prioritas <=> $b['aturan']->gangguan->prioritas
+            ?: strnatcmp($a['aturan']->kode, $b['aturan']->kode)
+        )->values();
+
+        $kesimpulan = null;
+        if ($urut->isNotEmpty()) {
+            $menang = $urut->first();
+
+            // Pesaing terkuat = aturan terpicu lain yang menunjuk ke gangguan berbeda.
+            $pesaing = $urut->first(fn ($t) => $t['aturan']->gangguan_id !== $menang['aturan']->gangguan_id);
+
+            $alasan = null;
+            if ($pesaing) {
+                $alasan = count($menang['syarat']) > count($pesaing['syarat'])
+                    ? 'Aturan ' . $menang['aturan']->kode . ' paling spesifik (' . count($menang['syarat']) . ' syarat terpenuhi).'
+                    : ($menang['aturan']->gangguan->prioritas < $pesaing['aturan']->gangguan->prioritas
+                        ? 'Jumlah syarat sama, maka dipilih gangguan dengan prioritas penanganan tertinggi (penyebab paling mendasar).'
+                        : 'Jumlah syarat dan prioritas sama, maka dipilih aturan dengan urutan kode paling awal.');
+            }
+
+            $kesimpulan = [
+                'gangguan'       => $menang['aturan']->gangguan,
+                'aturan'         => $menang['aturan'],
+                'syarat'         => $menang['syarat'],
+                'alasan'         => $alasan,
+                'jumlah_terpicu' => $urut->count(),
+            ];
         }
 
         // Penelusuran semua aturan (untuk halaman Penjelasan).
@@ -77,8 +99,8 @@ class ForwardChaining
 
         return [
             'memori_awal' => $awal,
-            'terpicu'     => array_values($terpicu),
-            'hasil'       => $hasil,
+            'terpicu'     => $urut->all(),
+            'kesimpulan'  => $kesimpulan,   // SATU kesimpulan akhir (atau null)
             'penelusuran' => $penelusuran,
             'iterasi'     => $iterasi,
         ];

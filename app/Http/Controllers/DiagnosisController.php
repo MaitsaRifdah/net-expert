@@ -5,11 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Gejala;
 use App\Models\KategoriGejala;
 use App\Services\ForwardChaining;
+use App\Services\PencocokGejala;
 use Illuminate\Http\Request;
 
 class DiagnosisController extends Controller
 {
-    /** Langkah 1: Pilih Gejala (2 bagian: kategori 1-4 dan 5-6). */
+    /** Langkah 1: Pilih Gejala (2 bagian: kategori 1-4 dan 5-6) + kotak cerita bebas. */
     public function pilihGejala()
     {
         $kategori = KategoriGejala::with('gejala')->orderBy('urutan')->get();
@@ -20,6 +21,30 @@ class DiagnosisController extends Controller
             'total'    => Gejala::count(),
             'terpilih' => session('gejala_terpilih', []),
         ]);
+    }
+
+    /** Pengguna awam menulis masalahnya dengan kalimat sendiri -> sistem mengenali gejala. */
+    public function cerita(Request $request, PencocokGejala $pencocok)
+    {
+        $data = $request->validate([
+            'cerita' => ['required', 'string', 'min:5', 'max:1000'],
+        ], [
+            'cerita.required' => 'Tuliskan dulu masalah yang Anda alami.',
+            'cerita.min'      => 'Ceritanya terlalu singkat, tuliskan sedikit lebih lengkap.',
+        ]);
+
+        $kode = $pencocok->cocokkan($data['cerita']);
+
+        if (empty($kode)) {
+            return redirect()->route('diagnosis.pilih')
+                ->withInput()
+                ->withErrors(['cerita' => 'Sistem belum bisa mengenali gejala dari cerita Anda. Coba tulis dengan kalimat lain, atau centang gejala secara manual di bawah.']);
+        }
+
+        $request->session()->put('gejala_terpilih', $kode);
+
+        return redirect()->route('diagnosis.pilih')
+            ->with('info_cerita', count($kode) . ' gejala dikenali dari cerita Anda dan sudah dicentang. Periksa kembali, tambah atau hapus bila perlu, lalu klik "Diagnosis Sekarang".');
     }
 
     /** Simpan gejala ke memori kerja (session), lalu tampilkan hasil. */
@@ -38,7 +63,7 @@ class DiagnosisController extends Controller
         return redirect()->route('diagnosis.hasil');
     }
 
-    /** Langkah 2: Hasil Diagnosis (gangguan terdeteksi / tidak ditemukan). */
+    /** Langkah 2: Hasil Diagnosis = SATU kesimpulan akhir (atau tidak ditemukan). */
     public function hasil(ForwardChaining $mesin)
     {
         $terpilih = session('gejala_terpilih');
@@ -51,7 +76,7 @@ class DiagnosisController extends Controller
         ]);
     }
 
-    /** Langkah 3: Penjelasan (alur: fakta -> aturan diperiksa -> aturan terpicu -> kesimpulan). */
+    /** Langkah 3: Penjelasan (fakta -> aturan diperiksa -> aturan terpicu -> resolusi konflik -> kesimpulan). */
     public function penjelasan(ForwardChaining $mesin)
     {
         $terpilih = session('gejala_terpilih');
@@ -62,7 +87,7 @@ class DiagnosisController extends Controller
         $inferensi = $mesin->infer($terpilih);
 
         // Tanpa kesimpulan tidak ada yang dijelaskan.
-        if (empty($inferensi['hasil'])) {
+        if (empty($inferensi['kesimpulan'])) {
             return redirect()->route('diagnosis.hasil');
         }
 
@@ -74,7 +99,7 @@ class DiagnosisController extends Controller
         return view('diagnosis.penjelasan', [
             'inferensi'  => $inferensi,
             'tidakCocok' => $tidakCocok,
-            'judul'      => collect($inferensi['hasil'])->map(fn ($h) => $h['gangguan']->nama)->implode(' dan '),
+            'judul'      => $inferensi['kesimpulan']['gangguan']->nama,
         ]);
     }
 

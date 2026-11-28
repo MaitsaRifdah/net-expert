@@ -9,7 +9,7 @@ class Gangguan extends Model
 {
     protected $table = 'gangguan';
 
-    protected $fillable = ['kode', 'nama', 'solusi'];
+    protected $fillable = ['kode', 'nama', 'solusi', 'prioritas'];
 
     public function aturan(): HasMany
     {

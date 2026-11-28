@@ -3,30 +3,28 @@
 @section('title', 'Hasil Diagnosis')
 
 @section('content')
-@if (count($inferensi['hasil']) > 0)
+@php $k = $inferensi['kesimpulan']; @endphp
+@if ($k)
     <div class="halaman tengah">
         @include('diagnosis._stepper', ['step' => 2])
 
         <h1 class="judul-tengah">Hasil Diagnosis</h1>
 
-        @foreach ($inferensi['hasil'] as $kode => $h)
-            <div class="hasil-card">
-                <span class="lencana-hijau">Gangguan Terdeteksi</span>
-                <h2>{{ $kode }} - {{ $h['gangguan']->nama }}</h2>
-                <p class="solusi-besar">{{ $h['gangguan']->solusi }}</p>
+        {{-- Forward chaining: SATU kesimpulan akhir --}}
+        <div class="hasil-card">
+            <span class="lencana-hijau">Kesimpulan Akhir</span>
+            <h2>{{ $k['gangguan']->kode }} - {{ $k['gangguan']->nama }}</h2>
+            <p class="solusi-besar">{{ $k['gangguan']->solusi }}</p>
 
-                @if ($loop->last)
-                    <p class="catatan-hasil">Sistem hanya memberi diagnosis dan saran, tidak melakukan perbaikan otomatis.</p>
-                    <div class="aksi-tengah">
-                        <a href="{{ route('diagnosis.penjelasan') }}" class="btn primary">Lihat Penjelasan</a>
-                        <form method="POST" action="{{ route('diagnosis.ulang') }}" class="inline">
-                            @csrf
-                            <button type="submit" class="btn putih">Diagnosis Ulang</button>
-                        </form>
-                    </div>
-                @endif
+            <p class="catatan-hasil">Sistem hanya memberi diagnosis dan saran, tidak melakukan perbaikan otomatis.</p>
+            <div class="aksi-tengah">
+                <a href="{{ route('diagnosis.penjelasan') }}" class="btn primary">Lihat Penjelasan</a>
+                <form method="POST" action="{{ route('diagnosis.ulang') }}" class="inline">
+                    @csrf
+                    <button type="submit" class="btn putih">Diagnosis Ulang</button>
+                </form>
             </div>
-        @endforeach
+        </div>
     </div>
 @else
     <div class="kosong">
