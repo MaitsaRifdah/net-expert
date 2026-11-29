@@ -4,14 +4,13 @@
 
 @section('content')
 <div class="halaman sempit">
-    <h1 class="judul-kiri">Expert</h1>
-    <p class="sub">Sumber pengetahuan di balik gejala, gangguan, dan aturan pada sistem NetExpert.</p>
+    <h1 class="judul-kiri">Biodata Pakar</h1>
+    
 
     <section class="pakar-profil">
         <img class="pakar-foto" src="{{ asset($pakar['foto']) }}" alt="Foto {{ $pakar['nama'] }}" width="320" height="400">
 
         <div class="pakar-info">
-            <span class="lencana-hijau pakar-peran">{{ $pakar['peran'] }}</span>
             <h2>{{ $pakar['nama'] }}</h2>
             <p>{{ $pakar['ringkas'] }}</p>
 

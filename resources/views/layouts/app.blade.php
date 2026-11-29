@@ -23,7 +23,7 @@
                     <a href="{{ route('pengetahuan.index') }}" class="{{ request()->routeIs('pengetahuan.*') ? 'active' : '' }}">Basis Pengetahuan</a>
                     <form method="POST" action="{{ route('logout') }}" class="nav-logout">
                         @csrf
-                        <button type="submit">Logout</button>
+                        <button type="submit">Logout</button> 
                     </form>
                 @else
                     <a href="{{ route('login') }}" class="{{ request()->routeIs('login') ? 'active' : '' }}">Login Admin</a>
