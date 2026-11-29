@@ -16,5 +16,4 @@
                   placeholder="Contoh: Semua lampu di modem mati dan wifi tidak bisa dipakai">{{ old('cerita') }}</textarea>
         <button type="submit" class="btn primary">Kenali Gejala</button>
     </form>
-    <p class="atau">atau centang gejala secara manual di bawah</p>
 </div>

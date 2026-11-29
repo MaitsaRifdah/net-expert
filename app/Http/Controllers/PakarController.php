@@ -9,7 +9,6 @@ class PakarController extends Controller
         return view('pakar.index', [
             'pakar' => [
                 'nama'     => 'Joshua Prasetyo Sadewo Paundu',
-                'peran'    => 'Pakar Domain Jaringan',
                 'ringkas'  => 'Mahasiswa Ilmu Komputer Telkom University dengan pengalaman langsung sebagai Network Engineer magang di Direktorat Sistem Informasi dan Transformasi Digital Universitas Hasanuddin. Berpengalaman mengelola kabel terstruktur (UTP/fiber), perangkat Ubiquiti UniFi, serta server Proxmox VE dan Ubuntu.',
                 'email'    => 'joshuapsp.dev@gmail.com',
                 'foto'     => 'img/pakar.jpg',
