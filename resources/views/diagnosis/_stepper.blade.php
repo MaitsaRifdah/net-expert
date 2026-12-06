@@ -1,5 +1,5 @@
 @php
-    $langkah = [1 => 'Pilih Gejala', 2 => 'Hasil Diagnosis', 3 => 'Penjelasan'];
+    $langkah = [1 => 'Pilih Keluhan', 2 => 'Verifikasi', 3 => 'Hasil Diagnosis', 4 => 'Penjelasan'];
 @endphp
 <div class="stepper">
     @foreach ($langkah as $no => $nama)

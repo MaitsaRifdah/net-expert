@@ -15,7 +15,7 @@
                 <div class="judul-row">
                     <div>
                         <h1>Pilih Gejala yang Anda Alami</h1>
-                        <p class="sub">Centang semua gejala yang tampak pada komputer/laptop Anda. Sistem akan mencocokkan gejala dengan aturan secara forward chaining.</p>
+                        <p class="sub">Centang gejala yang tampak pada komputer/laptop Anda. Sistem akan menelusuri penyebabnya secara backward chaining dan menanyakan gejala lain bila perlu.</p>
                     </div>
                     <div class="cari">
                         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
@@ -37,10 +37,10 @@
                                 </div>
                                 <div class="item-grid">
                                     @foreach ($k->gejala as $g)
-                                        <label class="item" data-teks="{{ strtolower($g->kode . ' ' . $g->nama) }}">
+                                        <label class="item" data-teks="{{ strtolower($g->kode . ' ' . $g->nama . ' ' . $g->keterangan) }}">
                                             <input type="checkbox" class="cb" name="gejala[]" value="{{ $g->kode }}" @checked(in_array($g->kode, $terpilih))>
                                             <span class="kode">{{ $g->kode }}</span>
-                                            <span class="teks">{{ $g->nama }}</span>
+                                            <span class="teks">{{ $g->nama }}@if ($g->keterangan)<br><small>{{ $g->keterangan }}</small>@endif</span>
                                         </label>
                                     @endforeach
                                 </div>
@@ -60,11 +60,12 @@
 
             <aside class="samping">
                 <div class="panel">
-                    <h3>Gejala Terpilih (Memori Kerja)</h3>
+                    <h3>Gejala yang Dialami</h3>
                     <div class="hitung"><b id="jumlah">0</b> dari {{ $total }} dipilih</div>
                     <div class="chips" id="chips"></div>
 
-                    <button type="submit" class="btn primary block" id="btn-diagnosis" disabled>Diagnosis Sekarang</button>
+                    <button type="submit" class="btn primary block" id="btn-diagnosis" disabled>Mulai Diagnosis</button>
+                    <button type="submit" name="mulai" value="tanya" class="btn abu block" id="btn-tanya">Tidak yakin? Tanyai saya</button>
                     <button type="button" class="btn abu block" id="btn-reset">Reset Pilihan</button>
 
                     <div class="catatan">

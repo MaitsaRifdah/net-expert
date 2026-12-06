@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Gejala;
+use App\Models\Keluhan;
 
 /**
  * Mengubah cerita bebas pengguna awam menjadi daftar kode gejala.
@@ -67,6 +68,47 @@ class PencocokGejala
         arsort($hasil);
 
         return array_keys($hasil);
+    }
+
+    /**
+     * Mengubah cerita bebas menjadi SATU keluhan (tujuan utama) berdasarkan kolom keluhan.kata_kunci.
+     * @return int|null id keluhan, atau null bila tidak dikenali
+     */
+    public function cocokkanKeluhan(string $cerita): ?int
+    {
+        $teks = $this->normal($cerita);
+        if ($teks === '') {
+            return null;
+        }
+
+        $kataTeks = array_values(array_filter(explode(' ', $teks)));
+        $padded = ' ' . $teks . ' ';
+        $terbaik = null;
+        $skorTerbaik = 0;
+
+        foreach (Keluhan::orderBy('urutan')->get() as $k) {
+            $skor = 0;
+            foreach (explode(',', (string) $k->kata_kunci) as $frasa) {
+                $f = $this->normal($frasa);
+                if ($f === '') {
+                    continue;
+                }
+                $kataFrasa = explode(' ', $f);
+                $n = count($kataFrasa);
+
+                if (str_contains($padded, ' ' . $f . ' ')) {
+                    $skor += 3 * $n;
+                } elseif (count(array_diff($kataFrasa, $kataTeks)) === 0) {
+                    $skor += 2 * $n;
+                }
+            }
+            if ($skor > $skorTerbaik) {
+                $skorTerbaik = $skor;
+                $terbaik = $k->id;
+            }
+        }
+
+        return $skorTerbaik >= 3 ? $terbaik : null;
     }
 
     private function normal(string $s): string

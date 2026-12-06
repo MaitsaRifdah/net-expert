@@ -12,9 +12,12 @@ Route::get('/', [BerandaController::class, 'index'])->name('beranda');
 
 // ---------- Pengguna umum: hanya memasukkan gejala ----------
 Route::get('/diagnosis', fn () => redirect()->route('diagnosis.pilih'))->name('diagnosis');
-Route::get('/diagnosis/pilih-gejala', [DiagnosisController::class, 'pilihGejala'])->name('diagnosis.pilih');
+Route::get('/diagnosis/pilih-keluhan', [DiagnosisController::class, 'pilihKeluhan'])->name('diagnosis.pilih');
 Route::post('/diagnosis/cerita', [DiagnosisController::class, 'cerita'])->name('diagnosis.cerita');
-Route::post('/diagnosis/proses', [DiagnosisController::class, 'proses'])->name('diagnosis.proses');
+Route::post('/diagnosis/mulai', [DiagnosisController::class, 'mulai'])->name('diagnosis.mulai');
+Route::get('/diagnosis/tanya', [DiagnosisController::class, 'tanya'])->name('diagnosis.tanya');
+Route::post('/diagnosis/jawab', [DiagnosisController::class, 'jawab'])->name('diagnosis.jawab');
+Route::post('/diagnosis/kembali', [DiagnosisController::class, 'kembali'])->name('diagnosis.kembali');
 Route::get('/diagnosis/hasil', [DiagnosisController::class, 'hasil'])->name('diagnosis.hasil');
 Route::get('/diagnosis/penjelasan', [DiagnosisController::class, 'penjelasan'])->name('diagnosis.penjelasan');
 Route::post('/diagnosis/ulang', [DiagnosisController::class, 'ulang'])->name('diagnosis.ulang');

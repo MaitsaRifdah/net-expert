@@ -9,7 +9,7 @@ class GangguanController extends Controller
     public function index()
     {
         return view('gangguan.index', [
-            'gangguan' => Gangguan::get()->sortBy('kode', SORT_NATURAL)->values(),
+            'gangguan' => Gangguan::where('akhir', true)->get()->sortBy('kode', SORT_NATURAL)->values(),
         ]);
     }
 }

@@ -28,6 +28,8 @@ class PengetahuanController extends Controller
             'nama'        => ['required', 'string', 'max:255'],
             'kategori_id' => ['required', 'exists:kategori_gejala,id'],
             'kata_kunci'  => ['nullable', 'string', 'max:1000'],
+            'pertanyaan'  => ['nullable', 'string', 'max:500'],
+            'cara_cek'    => ['nullable', 'string', 'max:500'],
         ], ['nama.required' => 'Nama gejala wajib diisi.']);
 
         $g = Gejala::create([
@@ -35,6 +37,8 @@ class PengetahuanController extends Controller
             'nama'        => $data['nama'],
             'kategori_id' => $data['kategori_id'],
             'kata_kunci'  => $data['kata_kunci'] ?? null,
+            'pertanyaan'  => $data['pertanyaan'] ?? null,
+            'cara_cek'    => $data['cara_cek'] ?? null,
         ]);
 
         return back()->with('sukses', "Gejala {$g->kode} berhasil ditambahkan.");
@@ -67,6 +71,7 @@ class PengetahuanController extends Controller
             'gangguan_id' => ['required', 'exists:gangguan,id'],
             'gejala'      => ['required', 'array', 'min:1'],
             'gejala.*'    => ['exists:gejala,id'],
+            'operator'    => ['required', 'in:AND,ATAU'],
         ], [
             'gangguan_id.required' => 'Pilih gangguan (kesimpulan) untuk aturan ini.',
             'gejala.required'      => 'Pilih minimal satu gejala sebagai syarat aturan.',
@@ -86,6 +91,7 @@ class PengetahuanController extends Controller
             $a = Aturan::create([
                 'kode'        => $this->kodeBerikut(Aturan::class, 'R'),
                 'gangguan_id' => $data['gangguan_id'],
+                'operator'    => $data['operator'],
             ]);
             $a->gejala()->sync($ids);
 

@@ -6,7 +6,7 @@
 <section class="hero">
     <div class="hero-teks">
         <h1>Sistem Pakar Troubleshooting Koneksi Internet</h1>
-        <p>Diagnosis gangguan Wi-Fi, IP, DNS, dan Router dengan metode Forward Chaining</p>
+        <p>Diagnosis gangguan Wi-Fi, IP, DNS, dan Router dengan metode Backward Chaining</p>
         <div class="hero-aksi">
             <a href="{{ route('diagnosis.pilih') }}" class="btn primary">Mulai Diagnosis</a>
             <a href="{{ route('gangguan.index') }}" class="btn outline">Daftar Gangguan</a>

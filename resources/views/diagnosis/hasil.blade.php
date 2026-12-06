@@ -6,11 +6,11 @@
 @php $k = $inferensi['kesimpulan']; @endphp
 @if ($k)
     <div class="halaman tengah">
-        @include('diagnosis._stepper', ['step' => 2])
+        @include('diagnosis._stepper', ['step' => 3])
 
         <h1 class="judul-tengah">Hasil Diagnosis</h1>
 
-        {{-- Forward chaining: SATU kesimpulan akhir --}}
+        {{-- Backward chaining: SATU kesimpulan akhir (dugaan penyebab yang terbukti) --}}
         <div class="hasil-card">
             <span class="lencana-hijau">Kesimpulan Akhir</span>
             <h2>{{ $k['gangguan']->kode }} - {{ $k['gangguan']->nama }}</h2>
@@ -34,8 +34,11 @@
             <path d="M50 71v.5" stroke-width="10"/>
         </svg>
         <h1>Diagnosis Tidak Ditemukan</h1>
-        <p>Kombinasi gejala yang dipilih tidak cocok dengan aturan mana pun dalam basis pengetahuan.</p>
-        <a href="{{ route('diagnosis.pilih') }}" class="btn primary">Pilih Gejala Lagi</a>
+        <p>Jawaban Anda tidak membuktikan satu pun penyebab dalam basis pengetahuan.</p>
+        @if (count($inferensi['belum_pasti']) > 0)
+            <p>Kemungkinan yang belum bisa dipastikan karena dijawab "tidak tahu": {{ collect($inferensi['belum_pasti'])->pluck('nama')->implode('; ') }}.</p>
+        @endif
+        <a href="{{ route('diagnosis.pilih') }}" class="btn primary">Diagnosis Ulang</a>
     </div>
 @endif
 @endsection

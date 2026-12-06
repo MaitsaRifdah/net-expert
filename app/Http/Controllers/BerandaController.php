@@ -12,7 +12,7 @@ class BerandaController extends Controller
     {
         return view('beranda', [
             'jumlahGejala'   => Gejala::count(),
-            'jumlahGangguan' => Gangguan::count(),
+            'jumlahGangguan' => Gangguan::where('akhir', true)->count(),
             'jumlahAturan'   => Aturan::count(),
         ]);
     }

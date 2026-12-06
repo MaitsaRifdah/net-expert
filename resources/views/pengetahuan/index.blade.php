@@ -29,8 +29,11 @@
                     @endforeach
                 </select>
             </label>
-            <label>Kata kunci (pisahkan dengan koma, agar bisa dikenali dari cerita pengguna)
-                <input type="text" name="kata_kunci" value="{{ old('kata_kunci') }}" placeholder="lampu lan berkedip, lampu kedip terus">
+            <label>Pertanyaan untuk pengguna (bahasa awam)
+                <input type="text" name="pertanyaan" value="{{ old('pertanyaan') }}" placeholder="Apakah lampu LAN pada router berkedip terus-menerus?">
+            </label>
+            <label>Cara memeriksa (opsional)
+                <input type="text" name="cara_cek" value="{{ old('cara_cek') }}" placeholder="Lihat lampu LAN pada bagian belakang router.">
             </label>
             <button type="submit" class="btn primary">Tambah Gejala</button>
         </form>
@@ -42,7 +45,7 @@
                 @foreach ($gejala as $g)
                     <tr>
                         <td><b>{{ $g->kode }}</b></td>
-                        <td>{{ $g->nama }}</td>
+                        <td>{{ $g->nama }}@if ($g->pertanyaan)<br><small>{{ $g->pertanyaan }}</small>@endif</td>
                         <td>{{ $g->kategori->nama ?? '-' }}</td>
                         <td>
                             <form method="POST" action="{{ route('pengetahuan.gejala.destroy', $g) }}" onsubmit="return confirm('Hapus gejala {{ $g->kode }}?')">
@@ -59,7 +62,7 @@
 
     {{-- ===== 2. GANGGUAN ===== --}}
     <section class="pk-blok">
-        <h2>2. Gangguan / Kerusakan ({{ $gangguan->count() }})</h2>
+        <h2>2. Gangguan / Penyebab ({{ $gangguan->count() }})</h2>
         <form method="POST" action="{{ route('pengetahuan.gangguan.store') }}" class="pk-form">
             @csrf
             <label>Nama gangguan
@@ -68,7 +71,7 @@
             <label>Solusi
                 <textarea name="solusi" rows="2" required>{{ old('solusi') }}</textarea>
             </label>
-            <label>Prioritas penanganan (1-99, makin kecil = penyebab makin mendasar, dipilih lebih dulu saat konflik)
+            <label>Prioritas penanganan (1-99, makin kecil = penyebab makin mendasar, diperiksa lebih dulu)
                 <input type="number" name="prioritas" min="1" max="99" value="{{ old('prioritas', 50) }}">
             </label>
             <button type="submit" class="btn primary">Tambah Gangguan</button>
@@ -100,10 +103,10 @@
 
     {{-- ===== 3. ATURAN ===== --}}
     <section class="pk-blok">
-        <h2>3. Aturan IF - THEN ({{ $aturan->count() }})</h2>
+        <h2>3. Aturan JIKA - MAKA ({{ $aturan->count() }})</h2>
         <form method="POST" action="{{ route('pengetahuan.aturan.store') }}" class="pk-form">
             @csrf
-            <label>THEN (kesimpulan / gangguan)
+            <label>MAKA (penyebab / gangguan)
                 <select name="gangguan_id" required>
                     <option value="">-- pilih gangguan --</option>
                     @foreach ($gangguan as $p)
@@ -111,8 +114,14 @@
                     @endforeach
                 </select>
             </label>
+            <label>Operator syarat
+                <select name="operator" required>
+                    <option value="AND" @selected(old('operator') === 'AND')>AND (semua gejala harus dialami)</option>
+                    <option value="ATAU" @selected(old('operator') === 'ATAU')>ATAU (satu gejala sudah cukup)</option>
+                </select>
+            </label>
             <fieldset class="pk-cek">
-                <legend>IF (centang semua gejala yang menjadi syarat, digabung AND)</legend>
+                <legend>JIKA (centang gejala yang menjadi syarat)</legend>
                 @foreach ($kategori as $k)
                     <p class="pk-kat">{{ $k->urutan }}. {{ $k->nama }}</p>
                     @foreach ($k->gejala as $g)
@@ -128,12 +137,12 @@
 
         <div class="pk-tabel">
             <table>
-                <thead><tr><th>Kode</th><th>IF (syarat)</th><th>THEN</th><th></th></tr></thead>
+                <thead><tr><th>Kode</th><th>JIKA (syarat)</th><th>MAKA</th><th></th></tr></thead>
                 <tbody>
                 @foreach ($aturan as $a)
                     <tr>
                         <td><b>{{ $a->kode }}</b></td>
-                        <td>{{ $a->gejala->pluck('kode')->sort()->implode(' AND ') }}</td>
+                        <td>{{ $a->gejala->pluck('kode')->sort()->implode($a->operator === 'ATAU' ? ' ATAU ' : ' AND ') }}</td>
                         <td>{{ $a->gangguan->kode }} - {{ $a->gangguan->nama }}</td>
                         <td>
                             <form method="POST" action="{{ route('pengetahuan.aturan.destroy', $a) }}" onsubmit="return confirm('Hapus aturan {{ $a->kode }}?')">

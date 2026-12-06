@@ -3,27 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Models\Gejala;
-use App\Models\KategoriGejala;
-use App\Services\ForwardChaining;
+use App\Models\Keluhan;
+use App\Services\BackwardChaining;
 use App\Services\PencocokGejala;
 use Illuminate\Http\Request;
 
 class DiagnosisController extends Controller
 {
-    /** Langkah 1: Pilih Gejala (2 bagian: kategori 1-4 dan 5-6) + kotak cerita bebas. */
-    public function pilihGejala()
+    /** Langkah 1: Pilih keluhan (tujuan utama), atau ceritakan masalah dengan kalimat sendiri. */
+    public function pilihKeluhan()
     {
-        $kategori = KategoriGejala::with('gejala')->orderBy('urutan')->get();
-
-        return view('diagnosis.pilih-gejala', [
-            'bagian1'  => $kategori->filter(fn ($k) => $k->urutan <= 4)->values(),
-            'bagian2'  => $kategori->filter(fn ($k) => $k->urutan > 4)->values(),
-            'total'    => Gejala::count(),
-            'terpilih' => session('gejala_terpilih', []),
+        return view('diagnosis.pilih-keluhan', [
+            'keluhan' => Keluhan::orderBy('urutan')->get(),
         ]);
     }
 
-    /** Pengguna awam menulis masalahnya dengan kalimat sendiri -> sistem mengenali gejala. */
+    /** Pengguna awam menulis masalahnya -> sistem memilih satu keluhan (tujuan utama). */
     public function cerita(Request $request, PencocokGejala $pencocok)
     {
         $data = $request->validate([
@@ -33,81 +28,142 @@ class DiagnosisController extends Controller
             'cerita.min'      => 'Ceritanya terlalu singkat, tuliskan sedikit lebih lengkap.',
         ]);
 
-        $kode = $pencocok->cocokkan($data['cerita']);
+        $id = $pencocok->cocokkanKeluhan($data['cerita']);
 
-        if (empty($kode)) {
+        if (! $id) {
             return redirect()->route('diagnosis.pilih')
                 ->withInput()
-                ->withErrors(['cerita' => 'Sistem belum bisa mengenali gejala dari cerita Anda. Coba tulis dengan kalimat lain, atau centang gejala secara manual di bawah.']);
+                ->withErrors(['cerita' => 'Sistem belum bisa mengenali keluhan dari cerita Anda. Coba tulis dengan kalimat lain, atau pilih keluhan di bawah.']);
         }
 
-        $request->session()->put('gejala_terpilih', $kode);
-
-        return redirect()->route('diagnosis.pilih')
-            ->with('info_cerita', count($kode) . ' gejala dikenali dari cerita Anda dan sudah dicentang. Periksa kembali, tambah atau hapus bila perlu, lalu klik "Diagnosis Sekarang".');
+        return $this->mulaiDengan($request, $id);
     }
 
-    /** Simpan gejala ke memori kerja (session), lalu tampilkan hasil. */
-    public function proses(Request $request)
+    /** Mulai penelusuran untuk keluhan yang dipilih. */
+    public function mulai(Request $request)
     {
         $data = $request->validate([
-            'gejala'   => ['required', 'array', 'min:1'],
-            'gejala.*' => ['string', 'exists:gejala,kode'],
+            'keluhan_id' => ['required', 'exists:keluhan,id'],
         ], [
-            'gejala.required' => 'Pilih minimal satu gejala terlebih dahulu.',
-            'gejala.min'      => 'Pilih minimal satu gejala terlebih dahulu.',
+            'keluhan_id.required' => 'Pilih salah satu keluhan terlebih dahulu.',
         ]);
 
-        $request->session()->put('gejala_terpilih', array_values(array_unique($data['gejala'])));
-
-        return redirect()->route('diagnosis.hasil');
+        return $this->mulaiDengan($request, (int) $data['keluhan_id']);
     }
 
-    /** Langkah 2: Hasil Diagnosis = SATU kesimpulan akhir (atau tidak ditemukan). */
-    public function hasil(ForwardChaining $mesin)
+    /** Langkah 2: Verifikasi. Sistem menguji dugaan penyebab dan menanyakan gejalanya. */
+    public function tanya(BackwardChaining $mesin)
     {
-        $terpilih = session('gejala_terpilih');
-        if (empty($terpilih)) {
+        $keluhan = $this->keluhan();
+        if (! $keluhan) {
             return redirect()->route('diagnosis.pilih');
+        }
+
+        $jawaban = session('bc_jawaban', []);
+        $inferensi = $mesin->infer($keluhan, $jawaban);
+
+        if ($inferensi['status'] !== 'tanya') {
+            return redirect()->route('diagnosis.hasil');
+        }
+
+        return view('diagnosis.tanya', [
+            'keluhan'     => $keluhan,
+            'inferensi'   => $inferensi,
+            'jumlahTanya' => count($jawaban) + 1,
+            'bisaKembali' => count($jawaban) > 0,
+        ]);
+    }
+
+    /** Simpan jawaban (ya, tidak, tidak_tahu) untuk satu gejala, lalu lanjutkan penelusuran. */
+    public function jawab(Request $request)
+    {
+        $data = $request->validate([
+            'gejala'  => ['required', 'string', 'exists:gejala,kode'],
+            'jawaban' => ['required', 'in:ya,tidak,tidak_tahu'],
+        ]);
+
+        $jawaban = $request->session()->get('bc_jawaban', []);
+        $jawaban[$data['gejala']] = $data['jawaban'];
+        $request->session()->put('bc_jawaban', $jawaban);
+
+        return redirect()->route('diagnosis.tanya');
+    }
+
+    /** Batalkan jawaban terakhir. */
+    public function kembali(Request $request)
+    {
+        $jawaban = $request->session()->get('bc_jawaban', []);
+        array_pop($jawaban);
+        $request->session()->put('bc_jawaban', $jawaban);
+
+        return redirect()->route('diagnosis.tanya');
+    }
+
+    /** Langkah 3: Hasil Diagnosis = SATU kesimpulan akhir (atau tidak ditemukan). */
+    public function hasil(BackwardChaining $mesin)
+    {
+        $keluhan = $this->keluhan();
+        if (! $keluhan) {
+            return redirect()->route('diagnosis.pilih');
+        }
+
+        $inferensi = $mesin->infer($keluhan, session('bc_jawaban', []));
+
+        if ($inferensi['status'] === 'tanya') {
+            return redirect()->route('diagnosis.tanya');
         }
 
         return view('diagnosis.hasil', [
-            'inferensi' => $mesin->infer($terpilih),
+            'keluhan'   => $keluhan,
+            'inferensi' => $inferensi,
         ]);
     }
 
-    /** Langkah 3: Penjelasan (fakta -> aturan diperiksa -> aturan terpicu -> resolusi konflik -> kesimpulan). */
-    public function penjelasan(ForwardChaining $mesin)
+    /** Langkah 4: Penjelasan penelusuran backward chaining. */
+    public function penjelasan(BackwardChaining $mesin)
     {
-        $terpilih = session('gejala_terpilih');
-        if (empty($terpilih)) {
+        $keluhan = $this->keluhan();
+        if (! $keluhan) {
             return redirect()->route('diagnosis.pilih');
         }
 
-        $inferensi = $mesin->infer($terpilih);
+        $inferensi = $mesin->infer($keluhan, session('bc_jawaban', []));
 
-        // Tanpa kesimpulan tidak ada yang dijelaskan.
+        if ($inferensi['status'] === 'tanya') {
+            return redirect()->route('diagnosis.tanya');
+        }
+
         if (empty($inferensi['kesimpulan'])) {
             return redirect()->route('diagnosis.hasil');
         }
 
-        // Aturan yang diperiksa lebih dulu dan tidak cocok (sebelum aturan terpicu pertama).
-        $penelusuran = collect($inferensi['penelusuran']);
-        $posisiPertama = $penelusuran->search(fn ($p) => $p['terpicu']);
-        $tidakCocok = $penelusuran->take($posisiPertama)->map(fn ($p) => $p['aturan']->kode)->values();
-
         return view('diagnosis.penjelasan', [
+            'keluhan'    => $keluhan,
             'inferensi'  => $inferensi,
-            'tidakCocok' => $tidakCocok,
             'judul'      => $inferensi['kesimpulan']['gangguan']->nama,
         ]);
     }
 
-    /** Diagnosis ulang: kosongkan memori kerja. */
+    /** Diagnosis ulang: kosongkan keluhan dan jawaban. */
     public function ulang(Request $request)
     {
-        $request->session()->forget('gejala_terpilih');
+        $request->session()->forget(['bc_keluhan', 'bc_jawaban']);
 
         return redirect()->route('diagnosis.pilih');
+    }
+
+    private function mulaiDengan(Request $request, int $keluhanId)
+    {
+        $request->session()->put('bc_keluhan', $keluhanId);
+        $request->session()->forget('bc_jawaban');
+
+        return redirect()->route('diagnosis.tanya');
+    }
+
+    private function keluhan(): ?Keluhan
+    {
+        $id = session('bc_keluhan');
+
+        return $id ? Keluhan::find($id) : null;
     }
 }

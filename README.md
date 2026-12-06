@@ -1,17 +1,17 @@
 # NetExpert
 
-Sistem pakar untuk mendiagnosis gangguan koneksi internet pada komputer/laptop (Wi-Fi, IP, DNS, dan router) dengan metode **forward chaining**.
+Sistem pakar untuk mendiagnosis gangguan koneksi internet pada komputer/laptop (Wi-Fi, IP, DNS, dan router) dengan metode **backward chaining**.
 
 Proyek UAS Kecerdasan Buatan, Teknik Komputer, Universitas Negeri Makassar, Semester Ganjil 2026/2027 (Kelompok 6).
 
 ## Fitur
 
-- Diagnosis dalam tiga langkah: pilih gejala, hasil diagnosis, penjelasan.
-- Gejala dapat ditulis dengan kalimat sendiri (pengenalan kata kunci) atau dicentang manual.
-- Satu kesimpulan akhir beserta solusi. Jika beberapa aturan terpenuhi, sistem memilih satu lewat resolusi konflik.
-- Halaman penjelasan yang memperlihatkan fakta, aturan yang diperiksa, aturan yang terpicu, dan alasan aturan dipilih.
+- Diagnosis dalam empat langkah: pilih keluhan, verifikasi (pertanyaan Ya/Tidak/Tidak tahu), hasil diagnosis, penjelasan.
+- Keluhan dapat dipilih dari daftar atau ditulis dengan kalimat sendiri (pengenalan kata kunci).
+- Satu kesimpulan akhir beserta solusi. Sistem menguji dugaan penyebab satu per satu dan menolak dugaan yang tidak terbukti.
+- Halaman penjelasan yang memperlihatkan keluhan, dugaan yang ditolak beserta alasannya, dan aturan yang membuktikan kesimpulan.
 - Halaman admin untuk menambah dan menghapus gejala, gangguan, dan aturan. Perubahan langsung dipakai tanpa mengubah kode.
-- Isi pengetahuan bawaan: 28 gejala, 15 gangguan, 17 aturan.
+- Isi pengetahuan bawaan: 9 keluhan, 23 gejala (akibat), 21 penyebab (gangguan), 5 kesimpulan antara, 26 aturan berantai.
 
 ## Kebutuhan
 
@@ -65,9 +65,11 @@ Akun ini dibuat oleh seeder untuk percobaan lokal. Ganti atau hapus sebelum apli
 | Alamat | Keterangan |
 |---|---|
 | `/` | Beranda |
-| `/diagnosis/pilih-gejala` | Langkah 1: cerita bebas atau pilih gejala |
-| `/diagnosis/hasil` | Langkah 2: hasil diagnosis |
-| `/diagnosis/penjelasan` | Langkah 3: penelusuran forward chaining |
+| `/diagnosis/pilih-keluhan` | Langkah 1: pilih keluhan atau ceritakan masalah |
+| `/diagnosis/tanya` | Langkah 2: verifikasi penyebab (Ya/Tidak/Tidak tahu) |
+| `/diagnosis/tanya` | Langkah 2: verifikasi penyebab (pertanyaan Ya/Tidak) |
+| `/diagnosis/hasil` | Langkah 3: hasil diagnosis |
+| `/diagnosis/penjelasan` | Langkah 4: penelusuran backward chaining |
 | `/daftar-gangguan` | Daftar gangguan beserta solusi |
 | `/pakar` | Biodata pakar |
 | `/login` | Login admin |
@@ -80,7 +82,7 @@ Proyek ini memakai struktur Laravel. Padanannya dengan struktur yang diminta pad
 | Peran | Lokasi |
 |---|---|
 | Basis pengetahuan (aturan) | `database/migrations/` (tabel) dan `database/seeders/` (isi gejala, gangguan, aturan) |
-| Inti AI | `app/Services/ForwardChaining.php` (inferensi dan resolusi konflik), `app/Services/PencocokGejala.php` (cerita menjadi gejala) |
+| Inti AI | `app/Services/BackwardChaining.php` (inferensi goal-driven), `app/Services/PencocokGejala.php` (cerita menjadi gejala) |
 | Antarmuka | `app/Http/Controllers/` dan `resources/views/` |
 | Gaya tampilan | `public/css/` |
 | Daftar alamat halaman | `routes/web.php` |
@@ -89,30 +91,37 @@ Proyek ini memakai struktur Laravel. Padanannya dengan struktur yang diminta pad
 
 ## Cara kerja singkat
 
-1. Gejala yang dipilih menjadi fakta awal (memori kerja).
-2. Setiap aturan dicocokkan. Aturan terpicu jika semua syaratnya (AND) ada di memori kerja.
-3. Jika beberapa aturan terpicu, resolusi konflik memilih satu:
-   1. aturan paling spesifik (syarat terbanyak),
-   2. jika sama, gangguan dengan angka prioritas lebih kecil (penyebab lebih mendasar),
-   3. jika masih sama, aturan dengan kode lebih awal.
-4. Kesimpulan, solusi, dan jejak penalaran ditampilkan.
+Murni backward chaining (goal-driven). Pengguna tidak perlu mengetahui gejala teknis.
+
+1. Pengguna memilih keluhan dalam bahasa sehari-hari, atau menulis masalahnya dengan kalimat sendiri. Keluhan menjadi tujuan utama dan menentukan daftar dugaan penyebab yang diperiksa (tabel `keluhan` dan `keluhan_gangguan`). Keluhan tanpa daftar penyebab ("Saya tidak tahu masalahnya") memeriksa semua penyebab.
+2. Dugaan penyebab (gangguan) diperiksa satu per satu menurut prioritas (angka kecil = penyebab lebih mendasar).
+3. Aturan bersifat berantai: syarat sebuah aturan bisa berupa gejala atau kesimpulan antara (kesimpulan aturan lain). Untuk tiap dugaan, mesin mencari aturannya, membuktikan kesimpulan antara lebih dulu (mundur), lalu membuktikan gejalanya dengan bertanya (pertanyaan berbahasa awam disertai cara memeriksa):
+   1. Ya: gejala terbukti. Jika syarat aturan terpenuhi, dugaan menjadi kesimpulan.
+   2. Tidak: dugaan ditolak, mesin pindah ke dugaan berikutnya.
+   3. Tidak tahu: dugaan belum bisa dipastikan, mesin melewatinya dan lanjut.
+4. Operator aturan: AND (semua gejala) atau ATAU (satu gejala cukup). Aturan DHCP memakai ATAU.
+5. Jika semua dugaan ditolak atau dilewati, hasilnya "Diagnosis Tidak Ditemukan" beserta daftar dugaan yang belum bisa dipastikan.
+
+> Rantai aturan, kesimpulan antara, solusi, prioritas, pemetaan keluhan ke penyebab, dan teks pertanyaan awam masih rancangan dan perlu divalidasi pakar.
 
 ## Menambah pengetahuan
 
-Login sebagai admin, buka **Basis Pengetahuan**, lalu isi bagian Gejala, Gangguan, dan Aturan. Kode dibuat otomatis (G, P, R). Gejala yang masih dipakai aturan tidak dapat dihapus, dan menghapus gangguan ikut menghapus aturannya.
+Login sebagai admin, buka **Basis Pengetahuan**, lalu isi bagian Gejala, Gangguan, dan Aturan. Kode dibuat otomatis (G, P, R). Saat membuat aturan, pilih operator AND atau ATAU. Gejala yang masih dipakai aturan tidak dapat dihapus, dan menghapus gangguan ikut menghapus aturannya.
 
 ## Kasus uji
 
-Centang gejala berikut pada halaman Pilih Gejala, lalu klik Diagnosis Sekarang. Isi "Aturan terpenuhi" dapat dilihat di halaman Penjelasan.
+Pilih keluhan lalu jawab pertanyaan sesuai kolom "Jawaban".
 
-| No | Gejala | Aturan terpenuhi | Hasil yang diharapkan | Menguji |
-|---|---|---|---|---|
-| 1 | G02 | R1 | P02 Router/modem mati atau rusak | Satu aturan, satu syarat |
-| 2 | G05, G06 | R4 | P04 Gangguan DNS | Satu aturan, dua syarat |
-| 3 | G14, G15, G19, G20, G27 | R16, R11, R14 | P14 Konfigurasi WiFi/filter di router salah | Konflik: syarat terbanyak (3 melawan 2) |
-| 4 | G14, G19, G20, G27 | R11, R14 | P10 Adapter jaringan/driver bermasalah | Konflik: jumlah syarat sama, prioritas 5 melawan 11 |
-| 5 | G09, G13, G21, G22 | R6, R13 | P06 Gangguan DHCP | Konflik: syarat dan prioritas sama, kode aturan lebih awal |
-| 6 | G10 | tidak ada | "Diagnosis Tidak Ditemukan" | Kasus batas |
+| No | Keluhan | Jawaban | Hasil yang diharapkan |
+|---|---|---|---|
+| 1 | Tidak ada internet sama sekali | Ya pada pertanyaan pertama (router mati total) | Router tidak menyala |
+| 2 | Tidak ada internet sama sekali | Tidak pada lampu router, lalu Ya pada lampu LOS merah, semua perangkat tidak bisa internet, dan kabel fiber terlihat putus | Kabel fiber optik putus (rantai 4 langkah) |
+| 3 | Internet lambat | Tidak pada sinyal lemah, Ya pada kuota/FUP | Kuota/FUP terlampaui |
+| 4 | Muncul pesan masalah alamat IP | Ya pada pertanyaan IP 169.254 | Kesalahan konfigurasi DHCP |
+| 5 | Hanya situs tertentu tidak bisa dibuka | Ya | Firewall memblokir website tertentu |
+| 6 | Saya tidak tahu masalahnya | Tidak untuk semua pertanyaan | Diagnosis tidak ditemukan |
+| 7 | Tidak ada internet sama sekali | Tidak tahu pada pertanyaan pertama, lalu Ya pada tiga pertanyaan berikutnya | Dugaan pertama dilewati, kabel fiber putus terbukti |
+| 8 | Ketik "wifi tersambung tapi tidak ada internet" | - | Keluhan "WiFi tersambung, tetapi tidak ada internet" terpilih otomatis |
 
 ## Anggota
 
