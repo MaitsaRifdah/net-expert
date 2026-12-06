@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\DB;
  * Basis pengetahuan NetExpert (versi backward chaining):
  * 6 kategori, 9 keluhan, 23 gejala (akibat), 21 penyebab (gangguan), 5 kesimpulan antara, 26 aturan berantai.
  * Sumber: dokumen "Basis Pengetahuan Backward Chaining" (Sebab -> Akibat).
- * Solusi tiap penyebab masih rancangan dan perlu divalidasi pakar.
  */
 class BasisPengetahuanSeeder extends Seeder
 {

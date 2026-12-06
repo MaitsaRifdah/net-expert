@@ -4,6 +4,8 @@ Sistem pakar untuk mendiagnosis gangguan koneksi internet pada komputer/laptop (
 
 Proyek UAS Kecerdasan Buatan, Teknik Komputer, Universitas Negeri Makassar, Semester Ganjil 2026/2027 (Kelompok 6).
 
+Demo online: https://net-expert.wasmer.app/
+
 ## Fitur
 
 - Diagnosis dalam empat langkah: pilih keluhan, verifikasi (pertanyaan Ya/Tidak/Tidak tahu), hasil diagnosis, penjelasan.
@@ -67,7 +69,6 @@ Akun ini dibuat oleh seeder untuk percobaan lokal. Ganti atau hapus sebelum apli
 | `/` | Beranda |
 | `/diagnosis/pilih-keluhan` | Langkah 1: pilih keluhan atau ceritakan masalah |
 | `/diagnosis/tanya` | Langkah 2: verifikasi penyebab (Ya/Tidak/Tidak tahu) |
-| `/diagnosis/tanya` | Langkah 2: verifikasi penyebab (pertanyaan Ya/Tidak) |
 | `/diagnosis/hasil` | Langkah 3: hasil diagnosis |
 | `/diagnosis/penjelasan` | Langkah 4: penelusuran backward chaining |
 | `/daftar-gangguan` | Daftar gangguan beserta solusi |
@@ -101,8 +102,6 @@ Murni backward chaining (goal-driven). Pengguna tidak perlu mengetahui gejala te
    3. Tidak tahu: dugaan belum bisa dipastikan, mesin melewatinya dan lanjut.
 4. Operator aturan: AND (semua gejala) atau ATAU (satu gejala cukup). Aturan DHCP memakai ATAU.
 5. Jika semua dugaan ditolak atau dilewati, hasilnya "Diagnosis Tidak Ditemukan" beserta daftar dugaan yang belum bisa dipastikan.
-
-> Rantai aturan, kesimpulan antara, solusi, prioritas, pemetaan keluhan ke penyebab, dan teks pertanyaan awam masih rancangan dan perlu divalidasi pakar.
 
 ## Menambah pengetahuan
 
