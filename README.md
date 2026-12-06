@@ -56,11 +56,12 @@ Buka http://127.0.0.1:8000 di peramban.
 
 ## Akun admin (demo lokal)
 
-| Email | Password |
-|---|---|
-| admin@netexpert.test | admin12345 |
+Akun admin dibuat otomatis oleh `database/seeders/AdminSeeder.php` saat menjalankan `php artisan migrate:fresh --seed`, khusus untuk percobaan lokal.
 
-Akun ini dibuat oleh seeder untuk percobaan lokal. Ganti atau hapus sebelum aplikasi dipasang di server yang dapat diakses orang lain.
+- Email: `admin@netexpert.test`
+- Kata sandi: lihat atau ubah di `database/seeders/AdminSeeder.php`.
+
+Ganti kata sandi tersebut sebelum aplikasi dipasang di server yang dapat diakses orang lain.
 
 ## Halaman
 
